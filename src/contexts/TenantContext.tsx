@@ -14,6 +14,13 @@ interface TenantContextType {
   isLoading: boolean;
 }
 
+interface Membership {
+  company_id: string;
+  role: UserSystemRole;
+  default_branch_id: string | null;
+  companies: Company;
+}
+
 const TenantContext = createContext<TenantContextType | undefined>(undefined);
 
 // Empresa e filial padrão demonstrativas para inicialização
@@ -72,6 +79,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   const [companies, setCompanies] = useState<Company[]>(isDemoMode ? [DEV_DEFAULT_COMPANY] : []);
   const [branches, setBranches] = useState<Branch[]>(isDemoMode ? [DEV_DEFAULT_BRANCH] : []);
   const [isLoading, setIsLoading] = useState(false);
+  const [memberships, setMemberships] = useState<Membership[]>([]);
 
   useEffect(() => {
     if (!user) {
@@ -96,32 +104,28 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     const fetchUserTenants = async () => {
       setIsLoading(true);
       try {
-        const { data: userCompanies } = await supabase
-          .from('company_users')
-          .select('company_id, role, default_branch_id, companies(*)')
-          .eq('profile_id', user.id)
-          .eq('is_active', true);
+        const [{ data: userCompanies }, { data: me }] = await Promise.all([
+          supabase
+            .from('company_users')
+            .select('company_id, role, default_branch_id, companies(*)')
+            .eq('profile_id', user.id)
+            .eq('is_active', true),
+          supabase.from('profiles').select('current_company_id, current_branch_id').eq('id', user.id).maybeSingle(),
+        ]);
 
         if (userCompanies && userCompanies.length > 0) {
-          const loadedCompanies = userCompanies.map((uc) => uc.companies).filter(Boolean) as unknown as Company[];
-          setCompanies(loadedCompanies);
+          setMemberships(userCompanies as unknown as Membership[]);
+          setCompanies(userCompanies.map((uc) => uc.companies).filter(Boolean) as unknown as Company[]);
 
-          const primary = userCompanies[0];
-          setCurrentCompany(primary.companies as unknown as Company);
-          setCurrentRole(primary.role as UserSystemRole);
-
-          // Carrega filiais da empresa
-          const { data: branchData } = await supabase
-            .from('branches')
-            .select('*')
-            .eq('company_id', primary.company_id)
-            .eq('is_active', true);
-
-          if (branchData && branchData.length > 0) {
-            setBranches(branchData);
-            const defaultBranch = branchData.find((b) => b.id === primary.default_branch_id) || branchData[0];
-            setCurrentBranch(defaultBranch);
-          }
+          // Respeita a última empresa escolhida (salva no banco)
+          const primary = userCompanies.find((uc) => uc.company_id === me?.current_company_id) ?? userCompanies[0];
+          await activate(primary as unknown as Membership, me?.current_branch_id ?? null, false);
+        } else {
+          setMemberships([]);
+          setCompanies([]);
+          setCurrentCompany(null);
+          setCurrentBranch(null);
+          setBranches([]);
         }
       } catch (err) {
         console.error('Erro ao carregar empresas do usuário:', err);
@@ -131,7 +135,52 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     };
 
     fetchUserTenants();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
+
+  /** Ativa uma empresa: carrega filiais, cargo e informa o banco (RLS usa a empresa ativa). */
+  const activate = async (m: Membership, preferredBranchId: string | null, persist: boolean) => {
+    const { data: branchData } = await supabase
+      .from('branches')
+      .select('*')
+      .eq('company_id', m.company_id)
+      .eq('is_active', true);
+
+    const list = (branchData ?? []) as Branch[];
+    const branch =
+      list.find((b) => b.id === preferredBranchId) ?? list.find((b) => b.id === m.default_branch_id) ?? list[0] ?? null;
+
+    if (persist) {
+      const { error } = await supabase.rpc('set_current_company', {
+        p_company_id: m.company_id,
+        p_branch_id: branch?.id ?? null,
+      });
+      if (error) throw error;
+    }
+
+    setCurrentCompany(m.companies);
+    setCurrentRole(m.role);
+    setBranches(list);
+    setCurrentBranch(branch);
+  };
+
+  const selectCompany = (company: Company) => {
+    if (!isSupabaseConfigured) {
+      setCurrentCompany(company);
+      return;
+    }
+    const m = memberships.find((x) => x.company_id === company.id);
+    if (m) activate(m, null, true).catch((err) => console.error('Erro ao trocar de empresa:', err));
+  };
+
+  const selectBranch = (branch: Branch) => {
+    setCurrentBranch(branch);
+    if (isSupabaseConfigured && currentCompany) {
+      supabase
+        .rpc('set_current_company', { p_company_id: currentCompany.id, p_branch_id: branch.id })
+        .then(({ error }) => error && console.error('Erro ao trocar de filial:', error));
+    }
+  };
 
   return (
     <TenantContext.Provider
@@ -141,8 +190,8 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
         currentRole,
         companies,
         branches,
-        setCurrentCompany,
-        setCurrentBranch,
+        setCurrentCompany: selectCompany,
+        setCurrentBranch: selectBranch,
         isLoading,
       }}
     >

@@ -36,6 +36,7 @@ export function PlatformAdminPage() {
         .select(
           'id, name, trade_name, subscription_status, subscription_due_date, platform_plans(name, max_users, monthly_price), company_users(count)'
         )
+        .eq('is_internal', false) // a própria Lynustech não é cliente
         .order('name');
       if (err) throw err;
 

@@ -31,4 +31,8 @@ BEGIN
       'Ricardo Luz'
     );
   END IF;
+
+  -- A Lynustech é a dona da plataforma: não conta como cliente no painel SaaS
+  UPDATE companies SET is_internal = TRUE
+  WHERE id IN (SELECT company_id FROM company_users WHERE profile_id = v_user);
 END $$;

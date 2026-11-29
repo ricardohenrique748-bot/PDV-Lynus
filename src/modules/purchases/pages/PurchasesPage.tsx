@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   Search,
 } from 'lucide-react';
+import { isDemoMode } from '@/lib/supabase';
 
 type PurchaseStatus = 'RECEIVED' | 'PENDING' | 'CANCELED';
 
@@ -42,7 +43,9 @@ interface Purchase {
   total: number;
 }
 
-const STORAGE_KEY = 'lynus.purchases';
+// Fora do modo demonstração usa uma base nova (a antiga nascia com dados fictícios)
+const STORAGE_KEY = isDemoMode ? 'lynus.purchases' : 'lynus.purchases.v2';
+if (!isDemoMode) localStorage.removeItem('lynus.purchases');
 
 const SEED: Purchase[] = [
   {
@@ -81,7 +84,7 @@ function loadPurchases(): Purchase[] {
   } catch {
     /* ignore */
   }
-  return SEED;
+  return isDemoMode ? SEED : [];
 }
 
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

@@ -4,33 +4,49 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { formatCurrency, formatPercent } from '@/utils/formatters';
 import { Download, Calendar, Filter, PieChart, TrendingUp, AlertCircle } from 'lucide-react';
+import { useDataStore } from '@/store/useDataStore';
 
 export function DREPage() {
-  // Dados de competência gerencial do período
+  const { sales, products, entries } = useDataStore();
+
+  // Apuração gerencial do mês corrente, calculada a partir dos lançamentos reais
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const monthSales = sales.filter((s) => s.status === 'COMPLETED' && s.date.slice(0, 7) === monthKey);
+  const monthPayables = entries.filter((e) => e.type === 'PAYABLE' && e.due.slice(0, 7) === monthKey);
+
+  const grossRevenue = monthSales.reduce((a, s) => a + s.total, 0);
+  const cmv = -monthSales.reduce(
+    (a, s) => a + s.items.reduce((b, i) => b + i.quantity * (products.find((p) => p.id === i.productId)?.cost ?? 0), 0),
+    0
+  );
+  const sumWhere = (re: RegExp) => -monthPayables.filter((e) => re.test(e.description)).reduce((a, e) => a + e.amount, 0);
+  const personnel = sumWhere(/sal[aá]rio|folha|pr[oó]-?labore|fgts|inss|f[eé]rias|13/i);
+  const commercial = sumWhere(/marketing|propaganda|publicidade|comiss[aã]o|frete/i);
+  const financialExpenses = sumWhere(/juros|tarifa|banc[aá]ria|iof|multa/i);
+  const goods = sumWhere(/mercadoria/i); // compras de mercadoria já entram no CMV
+  const administrative =
+    -monthPayables.reduce((a, e) => a + e.amount, 0) - personnel - commercial - financialExpenses - goods;
+
+  const netRevenue = grossRevenue;
+  const grossProfit = netRevenue + cmv;
+  const opTotal = administrative + commercial + personnel;
+  const ebitda = grossProfit + opTotal;
   const dre = {
-    grossRevenue: 148560.00,
-    deductions: -2450.00,
-    taxesOnSales: -8913.60,
-    netRevenue: 137196.40,
-    cmv: -74796.40,
-    grossProfit: 62400.00,
-    operatingExpenses: {
-      administrative: -14200.00,
-      commercial: -9500.00,
-      personnel: -18300.00,
-      total: -42000.00,
-    },
-    ebitda: 20400.00,
-    financialResults: {
-      expenses: -2400.00,
-      revenues: 650.00,
-      net: -1750.00,
-    },
-    netIncome: 18650.00,
+    grossRevenue,
+    deductions: 0,
+    taxesOnSales: 0,
+    netRevenue,
+    cmv,
+    grossProfit,
+    operatingExpenses: { administrative, commercial, personnel, total: opTotal },
+    ebitda,
+    financialResults: { expenses: financialExpenses, revenues: 0, net: financialExpenses },
+    netIncome: ebitda + financialExpenses,
   };
 
-  const grossMargin = (dre.grossProfit / dre.netRevenue) * 100;
-  const netMargin = (dre.netIncome / dre.netRevenue) * 100;
+  const grossMargin = dre.netRevenue > 0 ? (dre.grossProfit / dre.netRevenue) * 100 : 0;
+  const netMargin = dre.netRevenue > 0 ? (dre.netIncome / dre.netRevenue) * 100 : 0;
 
   return (
     <div className="space-y-6">

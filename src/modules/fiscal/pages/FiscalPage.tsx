@@ -34,44 +34,11 @@ export function FiscalPage() {
     if (tab) setActiveTab(parseTab(tab));
   }, [searchParams]);
 
-  const fiscalDocs = [
-    {
-      id: '1',
-      type: 'NFC-e',
-      model: '65',
-      series: 1,
-      number: 10492,
-      accessKey: '35261112345678000190650010000104921000123456',
-      protocol: '135260001982736',
-      total: 189.50,
-      status: 'AUTHORIZED',
-      date: new Date().toISOString(),
-    },
-    {
-      id: '2',
-      type: 'NF-e',
-      model: '55',
-      series: 1,
-      number: 8901,
-      accessKey: '35261112345678000190550010000089011000198765',
-      protocol: '135260001982540',
-      total: 1420.00,
-      status: 'AUTHORIZED',
-      date: new Date().toISOString(),
-    },
-    {
-      id: '3',
-      type: 'NFC-e',
-      model: '65',
-      series: 1,
-      number: 10489,
-      accessKey: '35261112345678000190650010000104891000987654',
-      protocol: '135260001981290',
-      total: 320.90,
-      status: 'AUTHORIZED',
-      date: new Date().toISOString(),
-    },
-  ];
+  // Documentos fiscais emitidos (preenchido quando a emissão SEFAZ estiver integrada)
+  const fiscalDocs: {
+    id: string; type: string; model: string; series: number; number: number;
+    accessKey: string; protocol: string; total: number; status: string; date: string;
+  }[] = [];
 
   return (
     <div className="space-y-6">
@@ -86,8 +53,8 @@ export function FiscalPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge variant="primary" size="md">
-            Ambiente: Produção
+          <Badge variant="warning" size="md">
+            Emissão não configurada
           </Badge>
           <Button variant="outline" size="sm" leftIcon={<RefreshCw className="w-4 h-4" />}>
             Consultar SEFAZ
@@ -152,6 +119,13 @@ export function FiscalPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {fiscalDocs.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      Nenhum documento fiscal emitido ainda.
+                    </td>
+                  </tr>
+                )}
                 {fiscalDocs.map((doc) => (
                   <tr key={doc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="py-3">
@@ -204,19 +178,19 @@ export function FiscalPage() {
           </CardHeader>
 
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <ShieldCheck className="w-8 h-8 text-emerald-600 shrink-0" />
+                <AlertTriangle className="w-8 h-8 text-amber-600 shrink-0" />
                 <div>
-                  <h4 className="font-bold text-emerald-900 dark:text-emerald-200 text-sm">
-                    Certificado A1 Ativo e Válido
+                  <h4 className="font-bold text-amber-900 dark:text-amber-200 text-sm">
+                    Nenhum certificado digital instalado
                   </h4>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400">
-                    Expira em: <strong>14/11/2027</strong> • CNPJ: 12.345.678/0001-90
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Envie o certificado A1 da empresa para emitir NF-e e NFC-e.
                   </p>
                 </div>
               </div>
-              <Badge variant="success" size="sm">Instalado</Badge>
+              <Badge variant="warning" size="sm">Pendente</Badge>
             </div>
 
             <div className="space-y-3 pt-2">

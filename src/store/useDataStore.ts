@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { isDemoMode } from '@/lib/supabase';
 
 /* ============================================================
  * Base de dados local do Lynus PDV (persistida no navegador).
@@ -176,13 +177,14 @@ interface DataState {
   resetDemo: () => void;
 }
 
-const initialData = () => ({
-  products: seedProducts,
-  customers: seedCustomers,
-  sales: seedSales,
-  entries: seedEntries,
-  banks: seedBanks,
-});
+/** Dados de exemplo só no modo demonstração; em produção o sistema começa vazio. */
+const initialData = () =>
+  isDemoMode
+    ? { products: seedProducts, customers: seedCustomers, sales: seedSales, entries: seedEntries, banks: seedBanks }
+    : { products: [] as Product[], customers: [] as Customer[], sales: [] as Sale[], entries: [] as FinancialEntry[], banks: [] as BankAccount[] };
+
+// Descarta a base antiga (que nascia com dados fictícios) fora do modo demonstração
+if (!isDemoMode) localStorage.removeItem('lynus_pdv_data_v1');
 
 export const useDataStore = create<DataState>()(
   persist(
@@ -343,6 +345,6 @@ export const useDataStore = create<DataState>()(
         resetDemo: () => set(initialData()),
       };
     },
-    { name: 'lynus_pdv_data_v1', version: 1 }
+    { name: isDemoMode ? 'lynus_pdv_data_v1' : 'lynus_pdv_data_v2', version: 1 }
   )
 );

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Company, Branch, UserSystemRole } from '@/types/database.types';
 import { useAuth } from './AuthContext';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, isDemoMode } from '@/lib/supabase';
 
 interface TenantContextType {
   currentCompany: Company | null;
@@ -65,17 +65,27 @@ const DEV_DEFAULT_BRANCH: Branch = {
 
 export function TenantProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const [currentCompany, setCurrentCompany] = useState<Company | null>(DEV_DEFAULT_COMPANY);
-  const [currentBranch, setCurrentBranch] = useState<Branch | null>(DEV_DEFAULT_BRANCH);
-  const [currentRole, setCurrentRole] = useState<UserSystemRole>('COMPANY_ADMIN');
-  const [companies, setCompanies] = useState<Company[]>([DEV_DEFAULT_COMPANY]);
-  const [branches, setBranches] = useState<Branch[]>([DEV_DEFAULT_BRANCH]);
+  // Empresa fictícia só no modo demonstração; em produção vem do banco
+  const [currentCompany, setCurrentCompany] = useState<Company | null>(isDemoMode ? DEV_DEFAULT_COMPANY : null);
+  const [currentBranch, setCurrentBranch] = useState<Branch | null>(isDemoMode ? DEV_DEFAULT_BRANCH : null);
+  const [currentRole, setCurrentRole] = useState<UserSystemRole>(isDemoMode ? 'COMPANY_ADMIN' : 'SELLER');
+  const [companies, setCompanies] = useState<Company[]>(isDemoMode ? [DEV_DEFAULT_COMPANY] : []);
+  const [branches, setBranches] = useState<Branch[]>(isDemoMode ? [DEV_DEFAULT_BRANCH] : []);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      if (!isDemoMode) {
+        setCurrentCompany(null);
+        setCurrentBranch(null);
+        setCompanies([]);
+        setBranches([]);
+      }
+      return;
+    }
 
     if (!isSupabaseConfigured) {
+      if (!isDemoMode) return;
       setCurrentCompany(DEV_DEFAULT_COMPANY);
       setCurrentBranch(DEV_DEFAULT_BRANCH);
       setCompanies([DEV_DEFAULT_COMPANY]);

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, isDemoMode } from '@/lib/supabase';
 import { Profile, UserSystemRole } from '@/types/database.types';
 
 interface AuthContextType {
@@ -37,9 +37,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('lynus_test_auth');
 
     if (!isSupabaseConfigured) {
-      // Modo Desenvolvimento com dados locais
+      // Modo demonstração com dados locais (nunca em produção)
       const storedAuth = localStorage.getItem('lynus_dev_auth');
-      if (storedAuth) {
+      if (!isDemoMode) localStorage.removeItem('lynus_dev_auth');
+      if (isDemoMode && storedAuth) {
         setUser({ id: DEV_DEFAULT_PROFILE.id, email: DEV_DEFAULT_PROFILE.email } as User);
         setProfile(DEV_DEFAULT_PROFILE);
       }
@@ -97,7 +98,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
     if (!isSupabaseConfigured) {
-      // Login em modo local / demonstração
+      if (!isDemoMode) {
+        return { error: new Error('Sistema sem conexão com o banco de dados. Contate o suporte Lynustech.') };
+      }
+      // Login em modo demonstração
       localStorage.setItem('lynus_dev_auth', 'true');
       setUser({ id: DEV_DEFAULT_PROFILE.id, email } as User);
       setProfile({ ...DEV_DEFAULT_PROFILE, email });

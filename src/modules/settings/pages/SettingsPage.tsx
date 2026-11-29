@@ -6,6 +6,27 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Building2, GitBranch, Users, Printer, Shield, Save, Check } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+
+const ROLE_LABELS: Record<string, string> = {
+  SUPERADMIN: 'Superadmin',
+  COMPANY_ADMIN: 'Administrador da Empresa',
+  MANAGER: 'Gerente',
+  SUPERVISOR: 'Supervisor',
+  CASHIER: 'Operador de Caixa',
+  SELLER: 'Vendedor',
+  FINANCIAL: 'Financeiro',
+  STOCKIST: 'Estoquista',
+  ACCOUNTANT: 'Contador',
+};
+
+interface CompanyUserRow {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  active: boolean;
+}
 
 type SettingsTab = 'COMPANY' | 'BRANCHES' | 'USERS' | 'PRINTERS';
 const SETTINGS_TABS: SettingsTab[] = ['COMPANY', 'BRANCHES', 'USERS', 'PRINTERS'];
@@ -22,6 +43,30 @@ export function SettingsPage() {
     const tab = searchParams.get('tab');
     if (tab) setActiveTab(parseTab(tab));
   }, [searchParams]);
+
+  // Usuários reais da empresa atual
+  const [companyUsers, setCompanyUsers] = useState<CompanyUserRow[]>([]);
+  useEffect(() => {
+    if (!isSupabaseConfigured || !currentCompany) {
+      setCompanyUsers([]);
+      return;
+    }
+    supabase
+      .from('company_users')
+      .select('id, role, is_active, profiles(full_name, email)')
+      .eq('company_id', currentCompany.id)
+      .then(({ data }) =>
+        setCompanyUsers(
+          (data ?? []).map((u: any) => ({
+            id: u.id,
+            name: u.profiles?.full_name ?? '—',
+            email: u.profiles?.email ?? '—',
+            role: u.role,
+            active: u.is_active,
+          }))
+        )
+      );
+  }, [currentCompany]);
 
   return (
     <div className="space-y-6">
@@ -107,7 +152,7 @@ export function SettingsPage() {
                 </div>
                 <Input label="Número" defaultValue={currentCompany?.number || ''} />
                 <Input label="Bairro" defaultValue={currentCompany?.neighborhood || ''} />
-                <Input label="Cidade / UF" defaultValue={`${currentCompany?.city_name} - ${currentCompany?.state_code}`} />
+                <Input label="Cidade / UF" defaultValue={currentCompany ? `${currentCompany.city_name} - ${currentCompany.state_code}` : ''} />
               </div>
             </div>
 
@@ -143,32 +188,30 @@ export function SettingsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td className="py-3 font-bold text-slate-900 dark:text-slate-100">Administrador Master</td>
-                <td className="py-3 text-slate-500">admin@lynustech.com.br</td>
-                <td className="py-3">
-                  <Badge variant="primary" size="sm">Administrador da Empresa</Badge>
-                </td>
-                <td className="py-3">
-                  <Badge variant="success" size="sm">Ativo</Badge>
-                </td>
-                <td className="py-3 text-center">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs">Permissões</Button>
-                </td>
-              </tr>
-              <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td className="py-3 font-bold text-slate-900 dark:text-slate-100">Operador de Frente de Caixa</td>
-                <td className="py-3 text-slate-500">caixa@lynustech.com.br</td>
-                <td className="py-3">
-                  <Badge variant="secondary" size="sm">Operador de Caixa</Badge>
-                </td>
-                <td className="py-3">
-                  <Badge variant="success" size="sm">Ativo</Badge>
-                </td>
-                <td className="py-3 text-center">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs">Permissões</Button>
-                </td>
-              </tr>
+              {companyUsers.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-slate-400">
+                    Nenhum usuário encontrado para esta empresa.
+                  </td>
+                </tr>
+              )}
+              {companyUsers.map((u) => (
+                <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <td className="py-3 font-bold text-slate-900 dark:text-slate-100">{u.name}</td>
+                  <td className="py-3 text-slate-500">{u.email}</td>
+                  <td className="py-3">
+                    <Badge variant={u.role === 'COMPANY_ADMIN' ? 'primary' : 'secondary'} size="sm">
+                      {ROLE_LABELS[u.role] ?? u.role}
+                    </Badge>
+                  </td>
+                  <td className="py-3">
+                    <Badge variant={u.active ? 'success' : 'danger'} size="sm">{u.active ? 'Ativo' : 'Inativo'}</Badge>
+                  </td>
+                  <td className="py-3 text-center">
+                    <Button variant="ghost" size="sm" className="h-7 text-xs">Permissões</Button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </Card>

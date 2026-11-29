@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckCheck, Trash2, X, AlertTriangle, PackageCheck, DollarSign, Info } from 'lucide-react';
 import { cn } from '@/utils/cn';
+import { isDemoMode } from '@/lib/supabase';
 
 type NotificationType = 'warning' | 'success' | 'finance' | 'info';
 
@@ -15,7 +16,9 @@ interface AppNotification {
   link?: string;
 }
 
-const STORAGE_KEY = 'lynus.notifications';
+// Fora do modo demonstração usa uma base nova (a antiga nascia com dados fictícios)
+const STORAGE_KEY = isDemoMode ? 'lynus.notifications' : 'lynus.notifications.v2';
+if (!isDemoMode) localStorage.removeItem('lynus.notifications');
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
@@ -63,7 +66,7 @@ function load(): AppNotification[] {
   } catch {
     /* ignore */
   }
-  return SEED;
+  return isDemoMode ? SEED : [];
 }
 
 function timeAgo(iso: string) {

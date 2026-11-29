@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Logo } from '@/components/ui/Logo';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { supabase, isSupabaseConfigured, isDemoMode } from '@/lib/supabase';
 import {
   Lock,
   Mail,
@@ -365,7 +365,7 @@ export function LoginPage() {
                 </Button>
               </form>
 
-              {!isSupabaseConfigured && (
+              {isDemoMode && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />

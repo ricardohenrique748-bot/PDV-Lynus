@@ -30,22 +30,52 @@ export function DashboardPage() {
   const { profile } = useAuth();
   const { sales, products } = useDataStore();
 
+  /* ---------- Indicadores calculados a partir das vendas reais ---------- */
+  const ref = new Date();
+  const sameMonth = (d: Date, m: Date) => d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear();
+  const prevMonthRef = new Date(ref.getFullYear(), ref.getMonth() - 1, 1);
+  const completed = sales.filter((s) => s.status === 'COMPLETED');
+  const monthSales = completed.filter((s) => sameMonth(new Date(s.date), ref));
+  const prevMonthSales = completed.filter((s) => sameMonth(new Date(s.date), prevMonthRef));
+  const todaySales = completed.filter((s) => new Date(s.date).toDateString() === ref.toDateString());
+
+  const sum = (list: typeof sales) => list.reduce((a, s) => a + s.total, 0);
+  const monthlyRevenue = sum(monthSales);
+  const prevRevenue = sum(prevMonthSales);
+  const costOf = (list: typeof sales) =>
+    list.reduce(
+      (a, s) =>
+        a + s.items.reduce((b, i) => b + i.quantity * (products.find((p) => p.id === i.productId)?.cost ?? 0), 0),
+      0
+    );
+  const grossProfit = monthlyRevenue - costOf(monthSales);
+
   const kpiData = {
-    monthlyRevenue: 148560.0,
-    revenueGrowth: '+12,5%',
-    salesCount: 1420,
-    grossProfit: 62400.0,
-    grossMarginPercent: 42.0,
-    cashBalance: 12580.0,
+    monthlyRevenue,
+    revenueGrowth:
+      prevRevenue > 0
+        ? `${monthlyRevenue >= prevRevenue ? '+' : ''}${formatNumber(((monthlyRevenue - prevRevenue) / prevRevenue) * 100, 1)}%`
+        : null,
+    salesCount: monthSales.length,
+    grossProfit,
+    grossMarginPercent: monthlyRevenue > 0 ? (grossProfit / monthlyRevenue) * 100 : 0,
+    cashBalance: sum(todaySales),
     lowStockCount: products.filter((p) => p.stock <= p.minStock).length,
   };
 
-  const paymentStats = [
-    { method: 'PIX Instantâneo', amount: 62450.0, percent: 42, icon: QrCode, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10' },
-    { method: 'Cartão de Crédito', amount: 51200.0, percent: 34, icon: CreditCard, tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10' },
-    { method: 'Cartão de Débito', amount: 22800.0, percent: 15, icon: CreditCard, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10' },
-    { method: 'Dinheiro em Espécie', amount: 12110.0, percent: 9, icon: Banknote, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10' },
+  const paymentGroups = [
+    { method: 'PIX Instantâneo', match: /pix/i, icon: QrCode, tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10' },
+    { method: 'Cartão de Crédito', match: /cr[eé]dito/i, icon: CreditCard, tone: 'bg-sky-50 text-sky-600 dark:bg-sky-500/10' },
+    { method: 'Cartão de Débito', match: /d[eé]bito/i, icon: CreditCard, tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10' },
+    { method: 'Dinheiro em Espécie', match: /dinheiro/i, icon: Banknote, tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10' },
+    { method: 'A prazo (Boleto / Crediário)', match: /boleto|credi[aá]rio|prazo/i, icon: Receipt, tone: 'bg-slate-100 text-slate-600 dark:bg-slate-500/10' },
   ];
+  const paymentStats = paymentGroups
+    .map((g) => {
+      const amount = sum(monthSales.filter((s) => g.match.test(s.payment)));
+      return { ...g, amount, percent: monthlyRevenue > 0 ? Math.round((amount / monthlyRevenue) * 100) : 0 };
+    })
+    .filter((g) => g.amount > 0);
 
 const recentSales = sales.slice(0, 6).map((s) => ({    id: s.id,    client: s.client,    items: s.items.reduce((a, i) => a + i.quantity, 0),    total: s.total,    method: s.payment,    time: new Date(s.date).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),    fiscal: s.status === 'COMPLETED' ? 'Concluída' : s.status === 'QUOTE' ? 'Orçamento' : 'Cancelada',    status: s.status,  }));
 
@@ -78,7 +108,7 @@ const recentSales = sales.slice(0, 6).map((s) => ({    id: s.id,    client: s.cl
               <div className="absolute -right-10 -top-12 w-48 h-48 rounded-full bg-white/10" />
               <div className="relative flex items-start justify-between text-[11px] font-medium text-white/80">
                 <span>{currentCompany?.trade_name || 'Lynus PDV'}</span>
-                <span>{currentBranch?.name || 'Filial Principal'}</span>
+                <span>{currentBranch?.name || ''}</span>
               </div>
               <div className="relative mt-5 flex items-center gap-3">
                 <div className="w-9 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-400" />
@@ -101,7 +131,7 @@ const recentSales = sales.slice(0, 6).map((s) => ({    id: s.id,    client: s.cl
             <MiniStat label="Vendas no mês" value={`${formatNumber(kpiData.salesCount, 0)}`} />
             <MiniStat
               label="Ticket médio"
-              value={formatCurrency(kpiData.monthlyRevenue / kpiData.salesCount)}
+              value={formatCurrency(kpiData.salesCount > 0 ? kpiData.monthlyRevenue / kpiData.salesCount : 0)}
             />
             <MiniStat
               label="Estoque baixo"
@@ -130,9 +160,11 @@ const recentSales = sales.slice(0, 6).map((s) => ({    id: s.id,    client: s.cl
         <p className="mt-2 text-xs text-slate-400">
           {today} • {hour}
         </p>
-        <Badge variant="success" size="sm" className="mt-2">
-          {kpiData.revenueGrowth} vs. mês anterior
-        </Badge>
+        {kpiData.revenueGrowth && (
+          <Badge variant={kpiData.revenueGrowth.startsWith('+') ? 'success' : 'danger'} size="sm" className="mt-2">
+            {kpiData.revenueGrowth} vs. mês anterior
+          </Badge>
+        )}
 
         <div className="mt-auto pt-5 w-full">
           <div className="grid grid-cols-3 gap-2.5 rounded-2xl bg-brand-50/70 dark:bg-slate-800/50 p-3">
@@ -168,6 +200,9 @@ const recentSales = sales.slice(0, 6).map((s) => ({    id: s.id,    client: s.cl
           </div>
         </CardHeader>
 
+        {paymentStats.length === 0 && (
+          <p className="py-8 text-center text-xs text-slate-400">Nenhuma venda registrada neste mês.</p>
+        )}
         <ul className="space-y-1">
           {paymentStats.map((item) => {
             const Icon = item.icon;
@@ -252,6 +287,13 @@ const recentSales = sales.slice(0, 6).map((s) => ({    id: s.id,    client: s.cl
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+              {recentSales.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-xs text-slate-400">
+                    Nenhuma venda ainda. Abra o PDV para registrar a primeira.
+                  </td>
+                </tr>
+              )}
               {recentSales.map((sale) => (
                 <tr key={sale.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                   <td className="py-3.5 pl-4">

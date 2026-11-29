@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -18,8 +19,20 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
+type FiscalTab = 'MONITOR' | 'CERTIFICATE' | 'TAX_RULES';
+const FISCAL_TABS: FiscalTab[] = ['MONITOR', 'CERTIFICATE', 'TAX_RULES'];
+const parseTab = (value: string | null): FiscalTab =>
+  FISCAL_TABS.includes(value as FiscalTab) ? (value as FiscalTab) : 'MONITOR';
+
 export function FiscalPage() {
-  const [activeTab, setActiveTab] = useState<'MONITOR' | 'CERTIFICATE' | 'TAX_RULES'>('MONITOR');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<FiscalTab>(() => parseTab(searchParams.get('tab')));
+
+  // Permite abrir direto a aba do certificado pelo menu do usuário (/fiscal?tab=CERTIFICATE)
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) setActiveTab(parseTab(tab));
+  }, [searchParams]);
 
   const fiscalDocs = [
     {

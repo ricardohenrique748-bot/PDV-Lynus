@@ -107,11 +107,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!error && data) {
         setProfile(data as Profile);
       } else {
-        // Fallback básico
-        setProfile(DEV_DEFAULT_PROFILE);
+        // Perfil não encontrado: nunca conceder privilégios por padrão
+        setProfile(null);
       }
     } catch {
-      setProfile(DEV_DEFAULT_PROFILE);
+      setProfile(null);
     } finally {
       setIsLoading(false);
     }

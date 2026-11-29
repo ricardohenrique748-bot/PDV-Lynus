@@ -37,6 +37,17 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/** Só o dono da plataforma (profiles.is_superadmin = true) acessa. Demais usuários voltam ao início. */
+function SuperadminRoute({ children }: { children: React.ReactNode }) {
+  const { isSuperadmin } = useAuth();
+
+  if (!isSuperadmin) {
+    return <Navigate to="/" replace />;
+  }
+
+  return <>{children}</>;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -62,7 +73,14 @@ export function AppRoutes() {
         <Route path="fiscal" element={<FiscalPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="platform-admin" element={<PlatformAdminPage />} />
+        <Route
+          path="platform-admin"
+          element={
+            <SuperadminRoute>
+              <PlatformAdminPage />
+            </SuperadminRoute>
+          }
+        />
       </Route>
 
       {/* Rota Padrão / Fallback */}

@@ -1,19 +1,9 @@
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTenant } from '@/contexts/TenantContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { TenantSelector } from './TenantSelector';
 import { NotificationsMenu } from './NotificationsMenu';
-import {
-  Menu,
-  Sun,
-  Moon,
-  LogOut,
-  ShoppingCart,
-  User,
-  ShieldCheck,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
+import { UserMenu } from './UserMenu';
+import { Menu, Sun, Moon, ShoppingCart } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
@@ -36,21 +26,8 @@ interface HeaderProps {
 }
 
 export function Header({ onToggleSidebar }: HeaderProps) {
-  const { profile, signOut } = useAuth();
-  const { currentRole } = useTenant();
+  const { profile } = useAuth();
   const { theme, toggleTheme } = useTheme();
-
-  const roleLabels: Record<string, string> = {
-    SUPERADMIN: 'Superadmin SaaS',
-    COMPANY_ADMIN: 'Administrador',
-    MANAGER: 'Gerente',
-    SUPERVISOR: 'Supervisor',
-    CASHIER: 'Operador de Caixa',
-    SELLER: 'Vendedor',
-    FINANCIAL: 'Financeiro',
-    STOCKIST: 'Estoquista',
-    ACCOUNTANT: 'Contador',
-  };
 
   const { pathname } = useLocation();
   const isHome = pathname === '/';
@@ -95,11 +72,6 @@ export function Header({ onToggleSidebar }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-2.5">
-        {/* Seletor Multiempresa */}
-        <div className="hidden md:block">
-          <TenantSelector />
-        </div>
-
         {/* Atalho para o PDV */}
         <Link
           to="/pos"
@@ -122,35 +94,8 @@ export function Header({ onToggleSidebar }: HeaderProps) {
         {/* Notificações */}
         <NotificationsMenu buttonClassName={iconBtn} />
 
-        {/* Perfil */}
-        <div className="flex items-center gap-2 pl-1">
-          <div
-            className="w-10 h-10 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-200 flex items-center justify-center font-bold text-sm shrink-0 ring-4 ring-white dark:ring-slate-900 shadow-soft"
-            title={`${profile?.full_name || 'Operador'} • ${roleLabels[currentRole] || currentRole}`}
-          >
-            {profile?.full_name?.charAt(0) || <User className="w-4 h-4" />}
-          </div>
-          <div className="hidden xl:block text-left">
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">
-                {profile?.full_name || 'Operador'}
-              </span>
-              {profile?.is_superadmin && (
-                <span title="Superadmin">
-                  <ShieldCheck className="w-3.5 h-3.5 text-brand-500" />
-                </span>
-              )}
-            </div>
-            <p className="text-[11px] text-slate-400 font-medium">{roleLabels[currentRole] || currentRole}</p>
-          </div>
-          <button
-            onClick={signOut}
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
-            title="Sair do Sistema"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
+        {/* Perfil / Configurações do usuário */}
+        <UserMenu />
       </div>
     </header>
   );

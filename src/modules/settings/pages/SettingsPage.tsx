@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTenant } from '@/contexts/TenantContext';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -6,9 +7,21 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Building2, GitBranch, Users, Printer, Shield, Save, Check } from 'lucide-react';
 
+type SettingsTab = 'COMPANY' | 'BRANCHES' | 'USERS' | 'PRINTERS';
+const SETTINGS_TABS: SettingsTab[] = ['COMPANY', 'BRANCHES', 'USERS', 'PRINTERS'];
+const parseTab = (value: string | null): SettingsTab =>
+  SETTINGS_TABS.includes(value as SettingsTab) ? (value as SettingsTab) : 'COMPANY';
+
 export function SettingsPage() {
   const { currentCompany, currentBranch } = useTenant();
-  const [activeTab, setActiveTab] = useState<'COMPANY' | 'BRANCHES' | 'USERS' | 'PRINTERS'>('COMPANY');
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => parseTab(searchParams.get('tab')));
+
+  // Permite abrir uma aba específica via menu do usuário (/settings?tab=USERS)
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab) setActiveTab(parseTab(tab));
+  }, [searchParams]);
 
   return (
     <div className="space-y-6">

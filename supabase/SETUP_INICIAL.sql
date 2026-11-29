@@ -1,8 +1,8 @@
 -- ============================================================================
 -- LYNUS PDV · SETUP INICIAL COMPLETO (banco vazio)
--- 1) Crie seu usuário em Authentication → Users → Add user
---    (ricardoluz@lynustech.com.br, marque "Auto Confirm User").
--- 2) Cole TUDO no SQL Editor → New query → Run.
+-- Cole TUDO no SQL Editor → New query → Run.
+-- Se o usuário ricardoluz@lynustech.com.br ainda não existir, as tabelas são
+-- criadas mesmo assim; depois crie o usuário e rode VINCULAR_DONO.sql.
 -- ============================================================================
 
 
@@ -1712,7 +1712,9 @@ DECLARE
 BEGIN
   SELECT id INTO v_user FROM auth.users WHERE lower(email) = 'ricardoluz@lynustech.com.br';
   IF v_user IS NULL THEN
-    RAISE EXCEPTION 'Crie primeiro o usuário ricardoluz@lynustech.com.br em Authentication → Users e rode de novo';
+    -- Tabelas criadas. O dono é ligado depois, com o arquivo VINCULAR_DONO.sql
+    RAISE NOTICE 'Usuário ricardoluz@lynustech.com.br ainda não existe: rode VINCULAR_DONO.sql depois de criá-lo';
+    RETURN;
   END IF;
 
   INSERT INTO profiles (id, full_name, email, is_superadmin)

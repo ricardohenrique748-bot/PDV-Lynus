@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Company, Branch, UserSystemRole } from '@/types/database.types';
-import { useAuth, TEST_USER_ID } from './AuthContext';
+import { useAuth } from './AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 interface TenantContextType {
@@ -75,7 +75,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return;
 
-    if (!isSupabaseConfigured || user.id === TEST_USER_ID) {
+    if (!isSupabaseConfigured) {
       setCurrentCompany(DEV_DEFAULT_COMPANY);
       setCurrentBranch(DEV_DEFAULT_BRANCH);
       setCompanies([DEV_DEFAULT_COMPANY]);

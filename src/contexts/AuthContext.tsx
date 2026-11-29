@@ -26,23 +26,6 @@ const DEV_DEFAULT_PROFILE: Profile = {
   created_at: new Date().toISOString(),
 };
 
-/**
- * Usuário de teste local (não passa pelo Supabase).
- * Ativo em desenvolvimento ou quando VITE_ENABLE_TEST_USER=true.
- */
-export const TEST_USER = { login: 'admin', password: '123' } as const;
-export const TEST_USER_ID = '00000000-0000-0000-0000-0000000000aa';
-export const isTestUserEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_TEST_USER === 'true';
-const TEST_AUTH_KEY = 'lynus_test_auth';
-
-const TEST_PROFILE: Profile = {
-  ...DEV_DEFAULT_PROFILE,
-  id: TEST_USER_ID,
-  full_name: 'Administrador (Teste)',
-  email: 'admin',
-  avatar_url: null,
-};
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -50,13 +33,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Sessão do usuário de teste local tem prioridade
-    if (isTestUserEnabled && localStorage.getItem(TEST_AUTH_KEY)) {
-      setUser({ id: TEST_USER_ID, email: TEST_PROFILE.email } as User);
-      setProfile(TEST_PROFILE);
-      setIsLoading(false);
-      return;
-    }
+    // Remove sessão antiga do usuário de teste (descontinuado)
+    localStorage.removeItem('lynus_test_auth');
 
     if (!isSupabaseConfigured) {
       // Modo Desenvolvimento com dados locais
@@ -118,13 +96,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
-    if (isTestUserEnabled && email.trim().toLowerCase() === TEST_USER.login && password === TEST_USER.password) {
-      localStorage.setItem(TEST_AUTH_KEY, 'true');
-      setUser({ id: TEST_USER_ID, email: TEST_PROFILE.email } as User);
-      setProfile(TEST_PROFILE);
-      return { error: null };
-    }
-
     if (!isSupabaseConfigured) {
       // Login em modo local / demonstração
       localStorage.setItem('lynus_dev_auth', 'true');
@@ -139,7 +110,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     localStorage.removeItem('lynus_dev_auth');
-    localStorage.removeItem(TEST_AUTH_KEY);
     if (isSupabaseConfigured) {
       await supabase.auth.signOut();
     }

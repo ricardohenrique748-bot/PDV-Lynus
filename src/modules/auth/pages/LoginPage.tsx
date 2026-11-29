@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth, TEST_USER, isTestUserEnabled } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
@@ -364,39 +364,6 @@ export function LoginPage() {
                   Entrar no sistema
                 </Button>
               </form>
-
-              {isTestUserEnabled && (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                    Usuário de teste
-                    <span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-                  </div>
-                  <div className="flex items-center gap-3 p-3 rounded-2xl border border-dashed border-brand-200 dark:border-brand-800 bg-brand-50/60 dark:bg-brand-900/20">
-                    <span className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-300 flex items-center justify-center shrink-0 shadow-soft">
-                      <UserCog className="w-5 h-5" />
-                    </span>
-                    <dl className="flex-1 min-w-0 grid grid-cols-[auto_1fr] gap-x-2 text-xs">
-                      <dt className="text-slate-500 dark:text-slate-400">Usuário:</dt>
-                      <dd className="font-mono font-bold text-slate-800 dark:text-slate-100">{TEST_USER.login}</dd>
-                      <dt className="text-slate-500 dark:text-slate-400">Senha:</dt>
-                      <dd className="font-mono font-bold text-slate-800 dark:text-slate-100">{TEST_USER.password}</dd>
-                    </dl>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={isLoading}
-                      onClick={() => {
-                        setEmail(TEST_USER.login);
-                        setPassword(TEST_USER.password);
-                        doLogin(TEST_USER.login, TEST_USER.password);
-                      }}
-                    >
-                      Entrar
-                    </Button>
-                  </div>
-                </div>
-              )}
 
               {!isSupabaseConfigured && (
                 <div className="space-y-3">
